@@ -1,0 +1,17 @@
+{
+    "default_query": "60 40 lehim teli 0.75 mm",
+    "max_results": 20,
+    "min_relevance_score": 30.0,
+    "default_shipping_fee": 39.9,
+    "free_shipping_threshold": 300.0,
+    "enabled_platforms": {
+        "N11": true,
+        "Trendyol": true,
+        "Hepsiburada": true,
+        "Amazon TR": true,
+        "PTTAVM": true
+    },
+    "sort_by": "total_price",
+    "auto_open_links": false,
+    "currency_symbol": "TL"
+}

@@ -8,6 +8,7 @@ from ddgs import DDGS
 from normalizer import QueryNormalizer
 from fetchers.base import ProductResult
 from fetchers.n11 import fetch_n11_products
+from db import DatabaseManager
 
 headers = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
@@ -23,6 +24,20 @@ def parse_product_detail(url: str, platform_name: str) -> ProductResult:
         
         title = None
         price = None
+        cart_discount = 0.0
+        
+        # Sepette İndirim Tespiti
+        soup_text_lower = soup.text.lower()
+        if "sepette" in soup_text_lower:
+            # Sepette %10 İndirim veya Sepette 100 TL İndirim tespiti
+            disc_match = re.search(r'sepette\s*(?:%\s*(\d+)|(\d+(?:[\.,]\d+)?)\s*tl)', soup_text_lower)
+            if disc_match:
+                pct = disc_match.group(1)
+                fixed_amt = disc_match.group(2)
+                if pct:
+                    cart_discount = float(pct) # yüzde bazlı
+                elif fixed_amt:
+                    cart_discount = float(fixed_amt.replace(',', '.'))
         
         # 1. JSON-LD
         for script in soup.find_all('script', type='application/ld+json'):
@@ -61,16 +76,26 @@ def parse_product_detail(url: str, platform_name: str) -> ProductResult:
                 price = float(match.group(1))
 
         if title and price and price > 0:
-            free_ship = (price >= 300) or ("trendyol" in platform_name.lower() and price >= 200)
+            # Sepette indirim tutarı hesaplama
+            effective_price = price
+            if cart_discount > 0:
+                if cart_discount <= 100: # Yüzde varsay
+                    effective_price = price * (1 - cart_discount / 100)
+                else:
+                    effective_price = max(1.0, price - cart_discount)
+
+            free_ship = (effective_price >= 300) or ("trendyol" in platform_name.lower() and effective_price >= 200)
             ship_fee = 0.0 if free_ship else 39.90
+            
             return {
                 'title': title,
-                'price': price,
+                'price': effective_price,
                 'shipping_fee': ship_fee,
-                'total_price': price + ship_fee,
+                'total_price': effective_price + ship_fee,
                 'platform': platform_name,
                 'url': url,
-                'free_shipping': free_ship
+                'free_shipping': free_ship,
+                'cart_discount': cart_discount
             }
     except Exception:
         pass
@@ -89,7 +114,6 @@ def fetch_platform_search(query: str, domain: str, platform_name: str) -> List[P
             if href and any(k in href for k in ['/urun/', '-p-', '/dp/', '/p-']):
                 target_urls.append(href)
                 
-        # Parallel product page fetching
         with ThreadPoolExecutor(max_workers=5) as executor:
             future_to_url = {executor.submit(parse_product_detail, url, platform_name): url for url in target_urls}
             for future in as_completed(future_to_url):
@@ -105,7 +129,8 @@ def fetch_platform_search(query: str, domain: str, platform_name: str) -> List[P
                             platform=platform_name,
                             url=res['url'],
                             relevance_score=score,
-                            free_shipping=res['free_shipping']
+                            free_shipping=res['free_shipping'],
+                            cart_discount=res.get('cart_discount', 0.0)
                         ))
     except Exception as e:
         print(f"[{platform_name}] Aggregator Error: {e}")
@@ -113,7 +138,7 @@ def fetch_platform_search(query: str, domain: str, platform_name: str) -> List[P
 
 class SearchAggregator:
     @staticmethod
-    def search_all(query: str) -> List[ProductResult]:
+    def search_all(query: str, save_to_db: bool = True) -> List[ProductResult]:
         """Tüm e-ticaret sitelerinden eşzamanlı olarak ürünleri çeker ve sıralar."""
         all_results: List[ProductResult] = []
         
@@ -142,10 +167,16 @@ class SearchAggregator:
         for item in all_results:
             if item.url not in seen_urls:
                 seen_urls.add(item.url)
+                
+                # En düşük fiyat kontrolü (DB bazlı)
+                item.is_lowest_price = DatabaseManager.is_all_time_lowest_price(item.title, item.total_price)
                 unique_results.append(item)
                 
         # Toplam Fiyata (Kargo dahil) ve Uyum Skoruna göre akıllı sıralama
-        # 1. Öncelik: Uyum Skoru (Arama terimiyle en alakalı ürünler)
-        # 2. Öncelik: Toplam Fiyat (En ucuz kargo dahil)
         unique_results.sort(key=lambda x: (-x.relevance_score, x.total_price))
+        
+        # SQLite DB'ye kaydet
+        if save_to_db and unique_results:
+            DatabaseManager.save_search_results(query, unique_results)
+
         return unique_results

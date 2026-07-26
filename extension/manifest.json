@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Kurapie Fukaralık Çözücü",
+  "version": "2.0.0",
+  "description": "Trendyol, Hepsiburada, Amazon TR ve N11'de gezerken diğer sitelerdeki kargo dahil en ucuz fiyatı otomatik bulur.",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.trendyol.com/*",
+    "*://*.hepsiburada.com/*",
+    "*://*.amazon.com.tr/*",
+    "*://*.n11.com/*",
+    "http://localhost:5000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.trendyol.com/*-p-*",
+        "*://*.hepsiburada.com/*",
+        "*://*.amazon.com.tr/dp/*",
+        "*://*.amazon.com.tr/*-dp-*",
+        "*://*.n11.com/urun/*"
+      ],
+      "js": ["content.js"],
+      "css": ["styles.css"]
+    }
+  ]
+}

@@ -14,6 +14,8 @@ class ProductResult:
     rating: float = 0.0
     relevance_score: float = 0.0
     free_shipping: bool = False
+    cart_discount: float = 0.0
+    is_lowest_price: bool = False
 
     def to_dict(self):
         return {
@@ -27,5 +29,7 @@ class ProductResult:
             "seller": self.seller,
             "rating": self.rating,
             "relevance_score": self.relevance_score,
-            "free_shipping": self.free_shipping
+            "free_shipping": self.free_shipping,
+            "cart_discount": self.cart_discount,
+            "is_lowest_price": self.is_lowest_price
         }

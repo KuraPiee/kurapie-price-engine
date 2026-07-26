@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  kurapie-price-engine:
+    build: .
+    container_name: kurapie-price-engine
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./kurapie_history.db:/app/kurapie_history.db
+      - ./config.json:/app/config.json
+    restart: unless-stopped
