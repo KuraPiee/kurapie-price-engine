@@ -88,7 +88,7 @@ flowchart TD
 - **Web Framework & REST API:** Flask 3.x
 - **CLI Design:** Rich Library (Console, Tables, Spinners, ANSI Hyperlinks)
 - **Data Scraping & Parsing:** BeautifulSoup4, Requests, Regex, JSON-LD, HTTPX
-- **Search Engine Aggration:** DDGS / Direct JSON Model Decoders
+- **Search Engine Aggregation:** DDGS / Direct JSON Model Decoders
 
 ---
 
@@ -96,7 +96,7 @@ flowchart TD
 
 ### 1. Repository'yi Klonlayın
 ```bash
-git clone https://github.com/KULLANICI_ADI/kurapie-price-engine.git
+git clone https://github.com/KuraPiee/kurapie-price-engine.git
 cd kurapie-price-engine
 ```
 
@@ -141,5 +141,5 @@ Distributed under the **MIT License**. See `LICENSE` for more information.
 ---
 
 <div align="center">
-  <sub>Built with ❤️ by <strong>Kurapie</strong> — Saving money one query at a time.</sub>
+  <sub>Built with ❤️ by <a href="https://github.com/KuraPiee"><strong>KuraPiee</strong></a> — Saving money one query at a time.</sub>
 </div>
